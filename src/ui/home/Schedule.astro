@@ -1,3 +1,7 @@
+---
+import { config } from "@/lib/config";
+---
+
 <section class="section schedule" id="Contacto">
     <div class="section__container schedule__container">
         <div class="schedule__information">
@@ -14,9 +18,14 @@
                     class="success-message"
                     style="display: none;"
                 >
-                    ¡Mensaje enviado correctamente!
+                    Te redirigimos a WhatsApp para completar tu reserva.
                 </div>
-                <form class="schedule__form" id="contact-form">
+                <form
+                    class="schedule__form"
+                    id="contact-form"
+                    novalidate
+                    data-wa-number={config.whatsappNumber}
+                >
                     <div class="schedule__options">
                         <div>
                             <label class="schedule__label" for="nombre"
@@ -107,7 +116,7 @@
                     </div>
                     <div>
                         <button class="schedule__button-send" type="submit"
-                            >Enviar</button
+                            >Enviar por WhatsApp</button
                         >
                     </div>
                 </form>
@@ -202,7 +211,7 @@
             },
             telefono: {
                 required: true,
-                minLength: 10,
+                minDigits: 10,
                 message: "Teléfono debe tener al menos 10 dígitos",
             },
             mensaje: {
@@ -246,6 +255,16 @@
                 "minLength" in rules &&
                 rules.minLength &&
                 value.length < rules.minLength
+            ) {
+                showError(fieldName, rules.message);
+                return false;
+            }
+
+            // Verificar cantidad mínima de dígitos (para teléfono)
+            if (
+                "minDigits" in rules &&
+                rules.minDigits &&
+                value.replace(/\D/g, "").length < rules.minDigits
             ) {
                 showError(fieldName, rules.message);
                 return false;
@@ -296,12 +315,24 @@
                 return;
             }
 
-            // Simular envío (aquí puedes añadir tu lógica de envío real)
-            // Por ejemplo, enviar a una API endpoint
-            console.log(
-                "Formulario válido, datos:",
-                Object.fromEntries(formData),
-            );
+            // Abrir WhatsApp con el mensaje prellenado
+            const get = (name: string) =>
+                String(formData.get(name) ?? "").trim();
+            const message = [
+                "Hola Larezza, quiero agendar una cita.",
+                `Nombre: ${get("nombre")} ${get("apellido")}`,
+                `Correo: ${get("email")}`,
+                `Teléfono: ${get("telefono")}`,
+                `Mensaje: ${get("mensaje")}`,
+            ].join("\n");
+            const waUrl = `https://wa.me/${form.dataset.waNumber}?text=${encodeURIComponent(message)}`;
+            const waWindow = window.open(waUrl, "_blank");
+            if (waWindow) {
+                waWindow.opener = null;
+            } else {
+                // Bloqueador de popups: abrir en la misma pestaña
+                window.location.href = waUrl;
+            }
 
             // Mostrar mensaje de éxito
             successMessage.style.display = "block";
@@ -317,24 +348,6 @@
                 successMessage.style.display = "none";
             }, 5000);
         });
-
-        // Event listener adicional para el botón como respaldo
-        const submitButton = document.querySelector(
-            ".schedule__button-send",
-        ) as HTMLButtonElement;
-        if (submitButton) {
-            submitButton.addEventListener("click", function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-
-                // Disparar manualmente el evento submit del formulario
-                const submitEvent = new Event("submit", {
-                    bubbles: true,
-                    cancelable: true,
-                });
-                form.dispatchEvent(submitEvent);
-            });
-        }
 
         // Validación en tiempo real
         const fields = ["nombre", "apellido", "email", "telefono", "mensaje"];
