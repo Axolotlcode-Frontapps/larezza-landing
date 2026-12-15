@@ -24,7 +24,7 @@ export function CardServices({ title, subtitle, text, link, items }: Props) {
         {items ? (
           <ul className="grid gap-3 mb-15">
             {items.map((item) => (
-              <li className="service__text">• {item}</li>
+              <li key={item} className="service__text">• {item}</li>
             ))}
           </ul>
         ) : null}
